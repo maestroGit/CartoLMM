@@ -148,8 +148,38 @@
   color: var(--accent, #f7931a);
 }
 
+/* Indicador de conexión centrado y compacto (sin tapar el globo 3D en PC ni móvil) */
+.connection-status {
+  position: fixed;
+  top: calc(var(--header-height, 64px) + 10px);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 110px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  gap: 5px;
+  white-space: nowrap;
+  z-index: 660;
+}
+
+.connection-status:hover {
+  transform: translateX(-50%) translateY(-1px);
+}
+
 /* Responsive móvil / tablet */
 @media (max-width: 768px) {
+  .connection-status {
+    top: calc(var(--header-height, 50px) + 8px);
+    padding: 3px 8px;
+    font-size: 0.6rem;
+  }
+
   .globe-corner-widget {
     width: 146px;
     height: 146px;
