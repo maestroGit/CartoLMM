@@ -43,7 +43,9 @@ export const registerSecurityMiddleware = (app, { isProduction = false } = {}) =
     'https://server.arcgisonline.com',
     'https://unpkg.com',
     'https://cdn.socket.io',
-    'https://d3js.org'
+    'https://d3js.org',
+    'https://api.coingecko.com',
+    'https://api.kraken.com'
   ];
 
   const scriptSrc = [

@@ -1,0 +1,320 @@
+/* globe-hero.css
+ * Estilos locales para la vista Hero 3D (#globeOffersCanvas),
+ * transición Macro <-> Micro (Globo 3D <-> Leaflet) y Bitcoin Treasury.
+ */
+
+/* Contenedor Hero del Globo 3D */
+.globe-hero {
+  position: absolute;
+  inset: 0;
+  z-index: 650;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(circle at 50% 48%, #1a0c11 0%, #0d0a0c 55%, #070607 100%);
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.03);
+  pointer-events: none;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              visibility 0.45s ease;
+  overflow: hidden;
+}
+
+.globe-hero.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.globe-offers__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.globe-offers__canvas:active {
+  cursor: grabbing;
+}
+
+.globe-offers__canvas.is-hovering-node {
+  cursor: pointer;
+}
+
+/* Cabecera editorial sobre el globo */
+.globe-hero__header {
+  position: relative;
+  z-index: 2;
+  max-width: 520px;
+  padding: 24px 28px 0 28px;
+  pointer-events: none;
+}
+
+.globe-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-gold, #c5a880);
+  background: rgba(18, 18, 18, 0.75);
+  border: 1px solid rgba(197, 168, 128, 0.28);
+  padding: 5px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+.globe-hero__title {
+  margin: 12px 0 6px 0;
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-primary, #f5f5f5);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.8);
+}
+
+.globe-hero__subtitle {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--text-secondary, #c0c0c0);
+  max-width: 44ch;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85);
+}
+
+/* Pie del Hero: Chips de acceso rápido + HUD de nodo */
+.globe-hero__footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 28px 24px 28px;
+  pointer-events: none;
+}
+
+.globe-hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 560px;
+  pointer-events: auto;
+}
+
+.globe-chip {
+  appearance: none;
+  background: rgba(18, 18, 18, 0.82);
+  color: var(--text-primary, #f5f5f5);
+  border: 1px solid rgba(197, 168, 128, 0.3);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+
+.globe-chip:hover,
+.globe-chip:focus-visible {
+  background: rgba(106, 13, 37, 0.9);
+  border-color: var(--accent-gold, #c5a880);
+  color: #fff;
+  transform: translateY(-2px);
+  outline: none;
+}
+
+/* HUD de nodo seleccionado / hover */
+.globe-hero__hud {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(18, 18, 18, 0.86);
+  border: 1px solid rgba(197, 168, 128, 0.32);
+  border-radius: 14px;
+  padding: 12px 16px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.globe-hud__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+}
+
+.globe-hud__title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary, #f5f5f5);
+}
+
+.globe-hud__region {
+  font-size: 0.75rem;
+  color: var(--accent-gold, #c5a880);
+}
+
+.globe-hud__btn {
+  appearance: none;
+  background: linear-gradient(135deg, var(--wine-main, #6A0D25), var(--wine-light, #8B1E3F));
+  color: #fff;
+  border: 1px solid rgba(197, 168, 128, 0.4);
+  border-radius: 9px;
+  padding: 9px 15px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.globe-hud__btn:hover,
+.globe-hud__btn:focus-visible {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+/* Selector segmentado en el header: Globo 3D / Mapa Detallado */
+.view-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(11, 11, 11, 0.75);
+  border: 1px solid rgba(197, 168, 128, 0.25);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.view-switcher__btn {
+  appearance: none;
+  background: transparent;
+  color: var(--text-secondary, #c0c0c0);
+  border: none;
+  border-radius: 7px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+
+.view-switcher__btn:hover {
+  color: #fff;
+}
+
+.view-switcher__btn.is-active {
+  background: linear-gradient(135deg, var(--wine-main, #6A0D25), var(--wine-light, #8B1E3F));
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Botón discreto y accesible "Vista Global" en la vista Leaflet */
+.btn-vista-global {
+  position: absolute;
+  bottom: 24px;
+  left: 20px;
+  z-index: 620;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(18, 18, 18, 0.88);
+  color: var(--text-primary, #f5f5f5);
+  border: 1px solid rgba(197, 168, 128, 0.38);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease, border-color 0.2s ease;
+}
+
+.btn-vista-global.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.btn-vista-global:hover,
+.btn-vista-global:focus-visible {
+  background: rgba(106, 13, 37, 0.92);
+  border-color: var(--accent-gold, #c5a880);
+  color: #fff;
+  outline: none;
+}
+
+/* Estados visuales de Bitcoin Treasury (sin estilos en línea) */
+.bitcoin-change .metric-value.btc-change--positive {
+  color: #2ecc71;
+}
+
+.bitcoin-change .metric-value.btc-change--negative {
+  color: #e74c3c;
+}
+
+.bitcoin-change .metric-value.btc-change--neutral {
+  color: var(--accent, #f7931a);
+}
+
+/* Responsive móvil / tablet */
+@media (max-width: 768px) {
+  .globe-hero__header {
+    padding: 14px 16px 0 16px;
+  }
+
+  .globe-hero__subtitle {
+    display: none;
+  }
+
+  .globe-hero__footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 16px 16px 16px;
+    gap: 10px;
+  }
+
+  .globe-hero__chips {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+
+  .globe-chip {
+    flex: 0 0 auto;
+  }
+
+  .globe-hero__hud {
+    justify-content: space-between;
+  }
+
+  .view-switcher {
+    display: none;
+  }
+
+  .btn-vista-global {
+    bottom: 16px;
+    left: 12px;
+    padding: 8px 14px;
+    font-size: 0.78rem;
+  }
+}
