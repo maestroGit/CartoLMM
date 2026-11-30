@@ -5,7 +5,7 @@
  * y se integra con el control de capas "🍷 Denominaciones de Origen (D.O.)".
  */
 
-const DO_GEOJSON_URL = '/data/do_poligonos.geojson';
+const DO_GEOJSON_URL = './data/do_poligonos.geojson';
 
 /**
  * Valida un GeoJSON antes de pasarlo a L.geoJSON.
