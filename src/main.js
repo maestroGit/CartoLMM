@@ -33,6 +33,7 @@ async function initMapLayers() {
         // 1. Capa de Denominaciones de Origen (D.O.) - desactivada por defecto al inicio
         if (!doTerritoryLayerInstance) {
             doTerritoryLayerInstance = new DoTerritoryLayer(window.mapService.map);
+            window.doTerritoryLayer = doTerritoryLayerInstance;
             if (window.mapService.layersControl && doTerritoryLayerInstance.layer) {
                 window.mapService.layersControl.addOverlay(
                     doTerritoryLayerInstance.layer,

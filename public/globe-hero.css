@@ -209,3 +209,102 @@
     display: block;
   }
 }
+
+/* Aviso controlado si falla la carga o validación GeoJSON de D.O. */
+.do-geojson-notice {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 700;
+  background: rgba(68, 14, 24, 0.94);
+  color: #ffe4e8;
+  border: 1px solid rgba(231, 76, 60, 0.55);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+}
+
+.do-geojson-notice.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Tooltip y Popup de polígonos D.O. */
+.do-polygon-tooltip {
+  background: rgba(18, 12, 16, 0.92);
+  color: #f5f5f5;
+  border: 1px solid rgba(197, 168, 128, 0.45);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.do-popup-card {
+  min-width: 240px;
+  max-width: 300px;
+  padding: 6px 2px;
+  text-align: left;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.do-popup-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+.do-popup-card__title {
+  color: #f7931a;
+  font-size: 0.95rem;
+}
+
+.do-popup-card__badge {
+  background: #6a0d25;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.do-popup-card__line {
+  margin: 4px 0;
+  font-size: 0.78rem;
+  color: #d1d5db;
+}
+
+.do-popup-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.do-popup-tag {
+  background: rgba(247, 147, 26, 0.15);
+  color: #ffb14a;
+  border: 1px solid rgba(247, 147, 26, 0.35);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.68rem;
+}
+
+.do-popup-tag--wine {
+  background: rgba(139, 30, 63, 0.28);
+  color: #f5f5f5;
+  border-color: rgba(197, 168, 128, 0.3);
+}

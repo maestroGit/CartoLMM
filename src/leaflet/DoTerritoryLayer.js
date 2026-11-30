@@ -1,78 +1,160 @@
 /**
  * DoTerritoryLayer.js
- * Capa Leaflet para visualización de Denominaciones de Origen (D.O.), terruño y clima oficial
- * Consume datos desde /api/denominaciones
+ * Capa Leaflet poligonal para Denominaciones de Origen (D.O.)
+ * Valida explícitamente el GeoJSON en EPSG:4326 antes de instanciar L.geoJSON
+ * y se integra con el control de capas "🍷 Denominaciones de Origen (D.O.)".
  */
 
-// Territorios y centroides de referencia para las principales D.O. vitivinícolas
-const DO_REGIONS_GEO = {
-  rioja: {
-    nombre: 'D.O.Ca. Rioja',
-    center: [42.4658, -2.4499],
-    bounds: [[42.15, -2.95], [42.65, -1.95]],
-    color: '#8B1E3F',
-    fillColor: '#6A0D25'
-  },
-  'ribera-del-duero': {
-    nombre: 'D.O. Ribera del Duero',
-    center: [41.6714, -3.6892],
-    bounds: [[41.45, -4.15], [41.85, -3.20]],
-    color: '#722f37',
-    fillColor: '#4A0E17'
-  },
-  priorat: {
-    nombre: 'D.O.Q. Priorat',
-    center: [41.1736, 0.8222],
-    bounds: [[41.05, 0.65], [41.30, 0.95]],
-    color: '#9E2A2B',
-    fillColor: '#540B0E'
-  },
-  rueda: {
-    nombre: 'D.O. Rueda',
-    center: [41.4116, -4.9583],
-    bounds: [[41.15, -5.30], [41.60, -4.60]],
-    color: '#D4AF37',
-    fillColor: '#8C7820'
-  },
-  'rias-baixas': {
-    nombre: 'D.O. Rías Baixas',
-    center: [42.4310, -8.6444],
-    bounds: [[42.10, -8.90], [42.65, -8.40]],
-    color: '#2A9D8F',
-    fillColor: '#1B655D'
-  },
-  toro: {
-    nombre: 'D.O. Toro',
-    center: [41.5222, -5.3944],
-    bounds: [[41.35, -5.60], [41.65, -5.15]],
-    color: '#6B0F0F',
-    fillColor: '#3B0A0A'
-  },
-  bierzo: {
-    nombre: 'D.O. Bierzo',
-    center: [42.5478, -6.5989],
-    bounds: [[42.40, -6.85], [42.70, -6.35]],
-    color: '#A020F0',
-    fillColor: '#551080'
-  },
-  cava: {
-    nombre: 'D.O. Cava',
-    center: [41.4253, 1.7850],
-    bounds: [[41.25, 1.60], [41.60, 2.05]],
-    color: '#DAA520',
-    fillColor: '#7A5C10'
+const DO_GEOJSON_URL = '/data/do_poligonos.geojson';
+
+/**
+ * Valida un GeoJSON antes de pasarlo a L.geoJSON.
+ * Comprueba:
+ *  a) Objeto FeatureCollection con al menos un feature.
+ *  b) Cada feature tiene geometry.type en ["Polygon", "MultiPolygon"] y coordinates array.
+ *  c) Coordenadas numéricas [lng, lat] dentro de rango EPSG:4326 (sin proyectar).
+ *
+ * @param {unknown} data
+ * @returns {{ valid: boolean, errors: string[], featureCount: number }}
+ */
+export function validateDoGeoJson(data) {
+  const errors = [];
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return {
+      valid: false,
+      errors: ['El GeoJSON debe ser un objeto JSON válido.'],
+      featureCount: 0
+    };
   }
-};
+
+  if (data.type !== 'FeatureCollection') {
+    errors.push(`Se esperaba type === "FeatureCollection", recibido: "${String(data.type)}".`);
+  }
+
+  if (!Array.isArray(data.features) || data.features.length === 0) {
+    errors.push('El FeatureCollection debe contener un array "features" con al menos un elemento.');
+    return { valid: false, errors, featureCount: 0 };
+  }
+
+  const isValidCoordPair = (coord) => {
+    if (!Array.isArray(coord) || coord.length < 2) return false;
+    const [lng, lat] = coord;
+    if (typeof lng !== 'number' || typeof lat !== 'number') return false;
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return false;
+    return lng >= -180 && lng <= 180 && lat >= -90 && lat <= 90;
+  };
+
+  const validateRing = (ring, featureIdx, ringLabel) => {
+    if (!Array.isArray(ring) || ring.length < 4) {
+      errors.push(`Feature[${featureIdx}] (${ringLabel}): el anillo debe tener al menos 4 vértices.`);
+      return;
+    }
+    for (let i = 0; i < ring.length; i++) {
+      if (!isValidCoordPair(ring[i])) {
+        errors.push(
+          `Feature[${featureIdx}] (${ringLabel}) vértice[${i}]: coordenada inválida o fuera de EPSG:4326 (${JSON.stringify(ring[i])}).`
+        );
+        break;
+      }
+    }
+  };
+
+  data.features.forEach((feature, idx) => {
+    if (!feature || typeof feature !== 'object' || feature.type !== 'Feature') {
+      errors.push(`Feature[${idx}]: debe tener type === "Feature".`);
+      return;
+    }
+
+    const geom = feature.geometry;
+    if (!geom || typeof geom !== 'object') {
+      errors.push(`Feature[${idx}]: falta el objeto "geometry".`);
+      return;
+    }
+
+    if (geom.type !== 'Polygon' && geom.type !== 'MultiPolygon') {
+      errors.push(
+        `Feature[${idx}]: geometry.type debe ser "Polygon" o "MultiPolygon", recibido "${String(geom.type)}".`
+      );
+      return;
+    }
+
+    if (!Array.isArray(geom.coordinates) || geom.coordinates.length === 0) {
+      errors.push(`Feature[${idx}]: geometry.coordinates debe ser un array no vacío.`);
+      return;
+    }
+
+    if (geom.type === 'Polygon') {
+      geom.coordinates.forEach((ring, rIdx) => {
+        validateRing(ring, idx, `Polygon ring ${rIdx}`);
+      });
+    } else {
+      geom.coordinates.forEach((polygon, pIdx) => {
+        if (!Array.isArray(polygon) || polygon.length === 0) {
+          errors.push(`Feature[${idx}] (MultiPolygon[${pIdx}]): polígono vacío.`);
+          return;
+        }
+        polygon.forEach((ring, rIdx) => {
+          validateRing(ring, idx, `MultiPolygon[${pIdx}] ring ${rIdx}`);
+        });
+      });
+    }
+  });
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    featureCount: data.features.length
+  };
+}
+
+if (typeof window !== 'undefined') {
+  window.validateDoGeoJson = validateDoGeoJson;
+}
 
 export class DoTerritoryLayer {
-  constructor(map) {
+  constructor(map, geoJsonUrl = DO_GEOJSON_URL) {
     this.map = map;
+    this.geoJsonUrl = geoJsonUrl;
     this.layer = L.layerGroup();
+    this.geoJsonLayer = null;
     this.visible = false;
     this.denominaciones = [];
+    this.lastValidation = null;
 
     this.layer.on('add', () => this.show());
     this.layer.on('remove', () => this.hide());
+  }
+
+  showControlledNotice(message) {
+    const container = document.querySelector('.map-container');
+    if (!container) return;
+
+    let notice = document.getElementById('do-geojson-notice');
+    if (!notice) {
+      notice = document.createElement('div');
+      notice.id = 'do-geojson-notice';
+      notice.className = 'do-geojson-notice';
+      notice.setAttribute('role', 'status');
+      container.appendChild(notice);
+    }
+
+    notice.textContent = message;
+    notice.classList.add('is-visible');
+
+    window.setTimeout(() => {
+      notice.classList.remove('is-visible');
+    }, 5500);
+  }
+
+  async fetchGeoJson() {
+    const res = await fetch(this.geoJsonUrl, {
+      headers: { Accept: 'application/geo+json, application/json' }
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} al cargar ${this.geoJsonUrl}`);
+    }
+    return res.json();
   }
 
   async fetchDenominaciones() {
@@ -80,9 +162,12 @@ export class DoTerritoryLayer {
       const res = await fetch('/api/denominaciones?limit=100');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const payload = await res.json();
-      return Array.isArray(payload?.data) ? payload.data : (Array.isArray(payload) ? payload : []);
-    } catch (error) {
-      console.warn('⚠️ [DoTerritoryLayer] No se pudo obtener DOs remotas, usando catálogo base:', error);
+      return Array.isArray(payload?.data)
+        ? payload.data
+        : Array.isArray(payload)
+        ? payload
+        : [];
+    } catch {
       return [];
     }
   }
@@ -90,19 +175,51 @@ export class DoTerritoryLayer {
   async show() {
     if (!this.map) return;
     this.layer.clearLayers();
+    this.geoJsonLayer = null;
 
     try {
-      this.denominaciones = await this.fetchDenominaciones();
-      this.renderTerritories();
+      const [geoJsonData, denominaciones] = await Promise.all([
+        this.fetchGeoJson(),
+        this.fetchDenominaciones()
+      ]);
+
+      const validation = validateDoGeoJson(geoJsonData);
+      this.lastValidation = validation;
+
+      if (!validation.valid) {
+        console.error('❌ [DoTerritoryLayer] GeoJSON inválido. Capa no creada:', validation.errors);
+        this.showControlledNotice('No se pudo cargar la capa D.O.: GeoJSON inválido o fuera de EPSG:4326.');
+        this.visible = false;
+        return;
+      }
+
+      this.denominaciones = denominaciones;
+      this.renderGeoJson(geoJsonData);
       this.visible = true;
+      console.log(
+        `✅ [DoTerritoryLayer] GeoJSON validado (${validation.featureCount} polígonos D.O. en EPSG:4326) y cargado en Leaflet.`
+      );
     } catch (error) {
-      console.error('❌ [DoTerritoryLayer] Error renderizando territorios:', error);
+      console.error('❌ [DoTerritoryLayer] Error cargando GeoJSON de D.O.:', error);
+      this.showControlledNotice('No se pudo cargar el archivo GeoJSON de Denominaciones de Origen.');
+      this.visible = false;
     }
   }
 
   hide() {
     this.visible = false;
+    this.geoJsonLayer = null;
     this.layer.clearLayers();
+  }
+
+  toggle() {
+    if (!this.map) return false;
+    if (this.map.hasLayer(this.layer)) {
+      this.map.removeLayer(this.layer);
+      return false;
+    }
+    this.map.addLayer(this.layer);
+    return true;
   }
 
   normalizeKey(str = '') {
@@ -114,107 +231,114 @@ export class DoTerritoryLayer {
       .replace(/^-|-$/g, '');
   }
 
-  renderTerritories() {
-    // Renderizar regiones geográficas
-    Object.entries(DO_REGIONS_GEO).forEach(([key, geo]) => {
-      // Buscar datos de la D.O. en el backend
-      const doData = this.denominaciones.find(d => 
-        this.normalizeKey(d.nombre).includes(key) || key.includes(this.normalizeKey(d.nombre))
-      ) || {};
+  escapeHtml(str = '') {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
-      const title = doData.nombre || geo.nombre;
-      const tipo = doData.tipo || 'D.O.';
-      const region = doData.region || 'España';
-      const clima = doData.clima || 'Continental / Mediterráneo';
-      const variedadesList = Array.isArray(doData.variedades) 
-        ? doData.variedades.map(v => typeof v === 'object' ? v.nombre : v) 
-        : [];
-      const tiposList = Array.isArray(doData.tipos_vino) 
-        ? doData.tipos_vino.map(t => typeof t === 'object' ? t.nombre : t) 
-        : [];
+  buildPopupHtml(props, doData) {
+    const title = this.escapeHtml(doData.nombre || props.nombre || 'Denominación de Origen');
+    const tipo = this.escapeHtml(doData.tipo || props.tipo || 'D.O.');
+    const region = this.escapeHtml(doData.region || props.region || 'España');
+    const clima = this.escapeHtml(doData.clima || props.clima || 'Continental / Mediterráneo');
 
-      // 1. Polígono o rectángulo del área de denominación
-      const rectangle = L.rectangle(geo.bounds, {
-        color: geo.color,
-        weight: 2,
-        fillColor: geo.fillColor,
-        fillOpacity: 0.22,
-        dashArray: '4, 6'
-      });
+    const variedadesList = Array.isArray(doData.variedades)
+      ? doData.variedades.map((v) => (typeof v === 'object' ? v.nombre : v))
+      : [];
+    const tiposList = Array.isArray(doData.tipos_vino)
+      ? doData.tipos_vino.map((t) => (typeof t === 'object' ? t.nombre : t))
+      : [];
 
-      // 2. Marcador distintivo central
-      const pillIcon = L.divIcon({
-        className: 'do-badge-icon',
-        html: `
-          <div class="do-territory-pill" style="
-            background: linear-gradient(135deg, rgba(26,11,16,0.92), rgba(59,10,20,0.95));
-            border: 1px solid ${geo.color};
-            color: #f7931a;
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            white-space: nowrap;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.4);
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            cursor: pointer;
-          ">
-            <span>🏅</span>
-            <span>${title}</span>
-          </div>
-        `,
-        iconSize: [120, 26],
-        iconAnchor: [60, 13]
-      });
+    const variedadesHtml =
+      variedadesList.length > 0
+        ? variedadesList
+            .slice(0, 4)
+            .map((v) => `<span class="do-popup-tag">🍇 ${this.escapeHtml(v)}</span>`)
+            .join(' ')
+        : '<span class="do-popup-tag">🍇 Variedades autóctonas</span>';
 
-      const marker = L.marker(geo.center, { icon: pillIcon });
+    const tiposHtml =
+      tiposList.length > 0
+        ? tiposList
+            .slice(0, 4)
+            .map((t) => `<span class="do-popup-tag do-popup-tag--wine">🍷 ${this.escapeHtml(t)}</span>`)
+            .join(' ')
+        : '<span class="do-popup-tag do-popup-tag--wine">🍷 Crianza · Reserva</span>';
 
-      // Popup informativo con estilo BlocksWine Luxury
-      const variedadesBadges = variedadesList.length > 0
-        ? variedadesList.slice(0, 4).map(v => `<span style="background:rgba(247,147,26,0.15);color:#ffb14a;border:1px solid rgba(247,147,26,0.4);border-radius:4px;padding:2px 6px;font-size:11px;">🍇 ${v}</span>`).join(' ')
-        : '<span style="color:#999;font-size:12px;">Tempranillo, Garnacha</span>';
-
-      const tiposBadges = tiposList.length > 0
-        ? tiposList.map(t => `<span style="background:rgba(139,30,63,0.25);color:#f5f5f5;border-radius:4px;padding:2px 6px;font-size:11px;">🍷 ${t}</span>`).join(' ')
-        : '<span style="color:#999;font-size:12px;">Tinto Reserva, Crianza</span>';
-
-      const popupContent = `
-        <div class="do-popup-card" style="
-          min-width: 260px;
-          max-width: 320px;
-          padding: 8px 4px;
-          text-align: left;
-          font-family: 'Segoe UI', Arial, sans-serif;
-        ">
-          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:6px;margin-bottom:8px;">
-            <strong style="color:#f7931a;font-size:15px;letter-spacing:0.5px;">${title}</strong>
-            <span style="background:#6A0D25;color:#fff;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;">${tipo}</span>
-          </div>
-          <p style="margin:4px 0;font-size:12px;color:#d1d5db;">📍 <strong>Región:</strong> ${region}</p>
-          <p style="margin:4px 0;font-size:12px;color:#d1d5db;">⛅ <strong>Clima:</strong> ${clima}</p>
-          <div style="margin:8px 0 4px 0;">
-            <strong style="font-size:11px;color:#e5e7eb;text-transform:uppercase;letter-spacing:0.5px;">Variedades de Uva:</strong>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">${variedadesBadges}</div>
-          </div>
-          <div style="margin:8px 0 4px 0;">
-            <strong style="font-size:11px;color:#e5e7eb;text-transform:uppercase;letter-spacing:0.5px;">Estilos Certificados:</strong>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">${tiposBadges}</div>
-          </div>
+    return `
+      <div class="do-popup-card">
+        <div class="do-popup-card__header">
+          <strong class="do-popup-card__title">${title}</strong>
+          <span class="do-popup-card__badge">${tipo}</span>
         </div>
-      `;
+        <p class="do-popup-card__line">📍 <strong>Región:</strong> ${region}</p>
+        <p class="do-popup-card__line">⛅ <strong>Clima:</strong> ${clima}</p>
+        <div class="do-popup-card__tags">${variedadesHtml}</div>
+        <div class="do-popup-card__tags">${tiposHtml}</div>
+      </div>
+    `;
+  }
 
-      rectangle.bindPopup(popupContent, { className: 'peer-leaflet-popup' });
-      marker.bindPopup(popupContent, { className: 'peer-leaflet-popup' });
+  renderGeoJson(geoJsonData) {
+    const baseStyle = (feature) => {
+      const props = feature?.properties || {};
+      return {
+        color: props.color || '#8B1E3F',
+        weight: 2,
+        opacity: 0.9,
+        fillColor: props.fillColor || '#6A0D25',
+        fillOpacity: 0.26,
+        dashArray: '4, 4'
+      };
+    };
 
-      this.layer.addLayer(rectangle);
-      this.layer.addLayer(marker);
+    this.geoJsonLayer = L.geoJSON(geoJsonData, {
+      style: baseStyle,
+      onEachFeature: (feature, featureLayer) => {
+        const props = feature?.properties || {};
+        const key = this.normalizeKey(props.id || props.nombre || '');
+        const doData =
+          this.denominaciones.find((d) => {
+            const dKey = this.normalizeKey(d.nombre || '');
+            return dKey && key && (dKey.includes(key) || key.includes(dKey));
+          }) || {};
+
+        const displayName = doData.nombre || props.nombre || 'Denominación de Origen';
+
+        featureLayer.bindTooltip(`🍷 ${displayName}`, {
+          sticky: true,
+          direction: 'top',
+          className: 'do-polygon-tooltip'
+        });
+
+        featureLayer.bindPopup(this.buildPopupHtml(props, doData), {
+          className: 'peer-leaflet-popup'
+        });
+
+        featureLayer.on('mouseover', () => {
+          featureLayer.setStyle({
+            weight: 3,
+            fillOpacity: 0.45,
+            dashArray: ''
+          });
+          if (featureLayer.bringToFront) {
+            featureLayer.bringToFront();
+          }
+        });
+
+        featureLayer.on('mouseout', () => {
+          if (this.geoJsonLayer) {
+            this.geoJsonLayer.resetStyle(featureLayer);
+          }
+        });
+      }
     });
 
-    if (this.map && !this.map.hasLayer(this.layer)) {
-      this.layer.addTo(this.map);
-    }
+    this.layer.addLayer(this.geoJsonLayer);
   }
 }
 
