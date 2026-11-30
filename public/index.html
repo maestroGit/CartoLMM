@@ -53,10 +53,6 @@
                     <a href="https://app.blockswine.com/keystore.html" target="_blank" rel="noopener" class="btn"
                         id="bw-wallet-btn">Wallet</a>
                     <a href="/list-winery.html" class="btn" id="winery-btn">Winery</a>
-                    <div class="view-switcher" role="group" aria-label="Modo de visualización cartográfica">
-                        <button type="button" class="view-switcher__btn is-active" data-view-switch="globe" aria-pressed="true">Globo 3D</button>
-                        <button type="button" class="view-switcher__btn" data-view-switch="map" aria-pressed="false">Mapa Detallado</button>
-                    </div>
                     <button id="toggle-layers" class="control-btn unified-btn" data-toggle-wired="true"
                         type="button">Layers</button>
 
@@ -75,33 +71,19 @@
             </div>
             <!-- Map Container -->
             <div class="map-container">
-                <!-- Vista Hero / Macro: Globo 3D Interactivo -->
-                <section id="globe-hero-view" class="globe-hero is-active" aria-label="Vista global 3D de nodos vitícolas" aria-hidden="false">
+                <!-- Globo 3D Satélite en esquina de la vista principal -->
+                <aside id="globe-hero-view" class="globe-corner-widget" aria-label="Globo 3D interactivo de nodos vitícolas">
                     <canvas id="globeOffersCanvas" class="globe-offers__canvas" aria-label="Globo 3D interactivo de nodos vitícolas de BlocksWine"></canvas>
 
-                    <div class="globe-hero__header">
-                        <span class="globe-hero__eyebrow">Geografía Líquida · Red Vitícola</span>
-                        <h2 class="globe-hero__title">Del Terruño al Ciberespacio</h2>
-                        <p class="globe-hero__subtitle">Explora las regiones vitícolas y nodos activos en el globo. Selecciona un nodo para descender al mapa cartográfico en detalle.</p>
+                    <button id="globe-expand-btn" type="button" class="globe-corner__expand" aria-label="Ampliar o reducir globo 3D" title="Ampliar / reducir globo">
+                        ⤢
+                    </button>
+
+                    <div id="globe-node-hud" class="globe-corner__hud">
+                        <span id="globe-hud-title" class="globe-corner__title">D.O.Ca. Rioja</span>
+                        <span id="globe-hud-region" class="globe-corner__region">Clic en un nodo para explorar</span>
                     </div>
-
-                    <div class="globe-hero__footer">
-                        <div id="globe-region-chips" class="globe-hero__chips" aria-label="Acceso rápido a regiones vitícolas"></div>
-
-                        <div id="globe-node-hud" class="globe-hero__hud">
-                            <div class="globe-hud__meta">
-                                <span id="globe-hud-title" class="globe-hud__title">D.O.Ca. Rioja</span>
-                                <span id="globe-hud-region" class="globe-hud__region">España · Valle del Ebro</span>
-                            </div>
-                            <button id="globe-hud-explore" type="button" class="globe-hud__btn">Explorar en Mapa →</button>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Botón discreto para regresar desde Leaflet a la vista global del globo 3D -->
-                <button id="btn-vista-global" type="button" class="btn-vista-global" aria-label="Volver a la vista global del globo 3D" aria-hidden="true">
-                    🌐 Vista Global
-                </button>
+                </aside>
 
                 <div id="map" class="leaflet-map"></div>
 

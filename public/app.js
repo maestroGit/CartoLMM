@@ -80,9 +80,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (layersBtn) {
             layersBtn.addEventListener('click', (e) => {
                 e.preventDefault();
-                if (window.cartoGlobeController && window.cartoGlobeController.viewMode === 'globe') {
-                    window.cartoGlobeController.showMap();
-                }
                 if (window.mapService && typeof window.mapService.toggleLayersControl === 'function') {
                     window.mapService.toggleLayersControl();
                 } else {
